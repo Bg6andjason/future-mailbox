@@ -2,6 +2,8 @@
   "name": "future-mailbox-workspace",
   "private": true,
   "workspaces": [
+    "apps/*",
+    "packages/*",
     "frontend"
   ],
   "scripts": {
