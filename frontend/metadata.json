@@ -1,0 +1,6 @@
+{
+  "name": "Future Mailbox",
+  "description": "A digital time capsule application allowing users to write letters to their future selves, seal them with time locks, and read them only when the time is right.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

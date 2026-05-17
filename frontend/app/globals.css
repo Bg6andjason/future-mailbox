@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.noise-texture {
+  background-color: #1a222d;
+  background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuAG5KZZVugp6rqac2H-WCiJt2jv4IgwI49q4Z-bRemoJLtyK5KtZI6Dnvh6i385Lv4tnXQLir6RJMMgYJEX4UGnu7XAAoygu_0a5339hMKv1e2lvCXFQz091NpTqsg6BrnTIkNZgB-PXx9C4job0n2SBIyq4wmgZ3Hspu055orSq4r484TPN57r5Vc4aM2F_sadbLIT6SqSFcUXfolCVcbaTRsFSeU_h1m5YdVAXHk3h9UPyXVT5kXnwEUkor4OYSAIIyZKs9M2lBth");
+}
+
+.text-glow {
+  text-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+}
