@@ -6,6 +6,8 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
+    "lint": "eslint src",
+    "format": "prettier --write src package.json README.md .env.example",
     "start": "node src/server.js"
   },
   "dependencies": {

@@ -10,8 +10,17 @@
     "dev:backend": "npm --workspace apps/backend run dev",
     "dev:frontend": "npm --workspace apps/frontend run dev",
     "build": "npm --workspace apps/frontend run build",
+    "lint": "eslint apps/backend/src",
+    "lint:backend": "npm --workspace apps/backend run lint",
+    "format": "prettier --write package.json eslint.config.js .prettierrc \"apps/backend/**/*.{js,json,md}\" \"docs/**/*.md\" \"packages/**/*.md\"",
+    "format:check": "prettier --check package.json eslint.config.js .prettierrc \"apps/backend/**/*.{js,json,md}\" \"docs/**/*.md\" \"packages/**/*.md\"",
     "start": "npm --workspace apps/frontend run start",
     "start:backend": "npm --workspace apps/backend run start",
     "start:frontend": "npm --workspace apps/frontend run start"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "eslint": "^9.18.0",
+    "prettier": "^3.4.2"
   }
 }

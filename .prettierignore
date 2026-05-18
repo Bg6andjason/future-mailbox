@@ -1,0 +1,11 @@
+node_modules/
+apps/**/node_modules/
+apps/frontend/**
+.git/
+.next/
+apps/frontend/.next/
+dist/
+build/
+coverage/
+package-lock.json
+apps/frontend/tsconfig.tsbuildinfo
