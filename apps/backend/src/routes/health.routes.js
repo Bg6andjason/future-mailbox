@@ -1,12 +1,9 @@
 const { Router } = require('express');
 
+const healthController = require('../controllers/health.controller');
+
 const router = Router();
 
-router.get('/', (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'Backend service is healthy',
-  });
-});
+router.get('/', healthController.check);
 
 module.exports = router;
