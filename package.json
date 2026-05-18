@@ -16,7 +16,8 @@
     "format:check": "prettier --check package.json eslint.config.js .prettierrc \"apps/backend/**/*.{js,json,md}\" \"docs/**/*.md\" \"packages/**/*.md\"",
     "start": "npm --workspace apps/frontend run start",
     "start:backend": "npm --workspace apps/backend run start",
-    "start:frontend": "npm --workspace apps/frontend run start"
+    "start:frontend": "npm --workspace apps/frontend run start",
+    "test:backend": "npm --workspace apps/backend run test"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",

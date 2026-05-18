@@ -10,4 +10,8 @@ const requestLogger = morgan('combined', {
   },
 });
 
-module.exports = requestLogger;
+function skipRequestLogger(req, res, next) {
+  next();
+}
+
+module.exports = process.env.NODE_ENV === 'test' ? skipRequestLogger : requestLogger;
