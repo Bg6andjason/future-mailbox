@@ -7,7 +7,11 @@
   ],
   "scripts": {
     "dev": "npm --workspace apps/frontend run dev",
+    "dev:backend": "npm --workspace apps/backend run dev",
+    "dev:frontend": "npm --workspace apps/frontend run dev",
     "build": "npm --workspace apps/frontend run build",
-    "start": "npm --workspace apps/frontend run start"
+    "start": "npm --workspace apps/frontend run start",
+    "start:backend": "npm --workspace apps/backend run start",
+    "start:frontend": "npm --workspace apps/frontend run start"
   }
 }

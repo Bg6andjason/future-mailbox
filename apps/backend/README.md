@@ -14,6 +14,14 @@
 npm --workspace apps/backend run dev
 ```
 
+正式啟動：
+
+```bash
+npm --workspace apps/backend run start
+```
+
+環境變數請參考 `.env.example` 建立 `.env`。
+
 ## API
 
 ```txt
