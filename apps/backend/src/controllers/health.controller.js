@@ -1,7 +1,8 @@
 const healthService = require('../services/health.service');
+const response = require('../utils/response');
 
 function check(req, res) {
-  res.status(200).json(healthService.getStatus());
+  response.ok(res, healthService.getStatus(), 'Backend service is healthy');
 }
 
 module.exports = {

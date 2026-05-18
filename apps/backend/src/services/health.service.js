@@ -1,7 +1,6 @@
 function getStatus() {
   return {
-    success: true,
-    message: 'Backend service is healthy',
+    status: 'ok',
   };
 }
 

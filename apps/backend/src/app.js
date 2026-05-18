@@ -1,5 +1,7 @@
 const express = require('express');
 
+const errorHandler = require('./middlewares/error-handler.middleware');
+const notFoundHandler = require('./middlewares/not-found.middleware');
 const apiRoutes = require('./routes');
 const healthRoutes = require('./routes/health.routes');
 
@@ -9,5 +11,8 @@ app.use(express.json());
 
 app.use('/api', apiRoutes);
 app.use('/health', healthRoutes);
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 module.exports = app;
