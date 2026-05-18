@@ -2,6 +2,7 @@ const express = require('express');
 
 const errorHandler = require('./middlewares/error-handler.middleware');
 const notFoundHandler = require('./middlewares/not-found.middleware');
+const requestLogger = require('./middlewares/request-logger.middleware');
 const securityMiddleware = require('./middlewares/security.middleware');
 const apiRoutes = require('./routes');
 const healthRoutes = require('./routes/health.routes');
@@ -9,6 +10,7 @@ const healthRoutes = require('./routes/health.routes');
 const app = express();
 
 app.use(securityMiddleware);
+app.use(requestLogger);
 app.use(express.json());
 
 app.use('/api', apiRoutes);

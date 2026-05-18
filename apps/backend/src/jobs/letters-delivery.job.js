@@ -1,6 +1,7 @@
 const cron = require('node-cron');
 
 const lettersModel = require('../models/letters.model');
+const logger = require('../utils/logger');
 
 const DEFAULT_CRON_EXPRESSION = '*/1 * * * *';
 
@@ -8,7 +9,7 @@ async function deliverDueLetters() {
   const deliveredCount = await lettersModel.markDueAsDelivered();
 
   if (deliveredCount > 0) {
-    console.log(`Delivered ${deliveredCount} due future letters`);
+    logger.info(`Delivered ${deliveredCount} due future letters`);
   }
 
   return deliveredCount;
@@ -18,7 +19,7 @@ function startLettersDeliveryJob() {
   const isEnabled = process.env.LETTERS_DELIVERY_JOB_ENABLED !== 'false';
 
   if (!isEnabled) {
-    console.log('Letters delivery job is disabled');
+    logger.info('Letters delivery job is disabled');
     return null;
   }
 
@@ -30,7 +31,9 @@ function startLettersDeliveryJob() {
 
   return cron.schedule(cronExpression, () => {
     deliverDueLetters().catch((error) => {
-      console.error('Letters delivery job failed', error);
+      logger.error('Letters delivery job failed', {
+        stack: error.stack,
+      });
     });
   });
 }
