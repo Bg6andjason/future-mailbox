@@ -42,8 +42,23 @@ async function findByEmail(email) {
   return rows[0] || null;
 }
 
+async function findAuthByEmail(email) {
+  const [rows] = await pool.execute(
+    `
+      SELECT id, name, email, password_hash, created_at, updated_at
+      FROM users
+      WHERE email = ? AND deleted_at IS NULL
+      LIMIT 1
+    `,
+    [email],
+  );
+
+  return rows[0] || null;
+}
+
 module.exports = {
   create,
   findById,
   findByEmail,
+  findAuthByEmail,
 };
