@@ -3,12 +3,11 @@
   "private": true,
   "workspaces": [
     "apps/*",
-    "packages/*",
-    "frontend"
+    "packages/*"
   ],
   "scripts": {
-    "dev": "npm --workspace frontend run dev",
-    "build": "npm --workspace frontend run build",
-    "start": "npm --workspace frontend run start"
+    "dev": "npm --workspace apps/frontend run dev",
+    "build": "npm --workspace apps/frontend run build",
+    "start": "npm --workspace apps/frontend run start"
   }
 }
