@@ -1,14 +1,25 @@
 const lettersModel = require('../models/letters.model');
 const AppError = require('../errors/app-error');
 
+const LETTER_STATUS = {
+  PENDING: 'pending',
+  DELIVERED: 'delivered',
+  CANCELLED: 'cancelled',
+};
+
+function canReadContent(letter) {
+  return letter.status === LETTER_STATUS.DELIVERED;
+}
+
 function normalizeLetter(letter) {
   return {
     id: letter.id,
     userId: letter.user_id,
     title: letter.title,
-    content: letter.content,
+    content: canReadContent(letter) ? letter.content : null,
     deliverAt: letter.deliver_at,
     status: letter.status,
+    isReadable: canReadContent(letter),
     createdAt: letter.created_at,
     updatedAt: letter.updated_at,
   };
@@ -29,6 +40,10 @@ function parseDeliverAt(value) {
 
   if (!value || Number.isNaN(date.getTime())) {
     throw new AppError('deliverAt 格式不正確', 400);
+  }
+
+  if (date.getTime() <= Date.now()) {
+    throw new AppError('deliverAt 必須晚於目前時間', 400);
   }
 
   return date.toISOString().slice(0, 19).replace('T', ' ');
@@ -81,6 +96,9 @@ async function createLetter(userId, payload) {
 
 async function findLetters(userId) {
   const ownerId = parsePositiveId(userId, '使用者 id');
+
+  await lettersModel.markDueAsDeliveredByUserId(ownerId);
+
   const letters = await lettersModel.findAllByUserId(ownerId);
 
   return letters.map(normalizeLetter);
@@ -89,6 +107,9 @@ async function findLetters(userId) {
 async function findLetterById(userId, id) {
   const ownerId = parsePositiveId(userId, '使用者 id');
   const letterId = parsePositiveId(id, '信件 id');
+
+  await lettersModel.markDueAsDeliveredByUserId(ownerId);
+
   const letter = await lettersModel.findByIdAndUserId(letterId, ownerId);
 
   if (!letter) {
@@ -101,6 +122,9 @@ async function findLetterById(userId, id) {
 async function updateLetter(userId, id, payload) {
   const ownerId = parsePositiveId(userId, '使用者 id');
   const letterId = parsePositiveId(id, '信件 id');
+
+  await lettersModel.markDueAsDeliveredByUserId(ownerId);
+
   const letterPayload = validateLetterPayload(payload, { partial: true });
 
   if (Object.keys(letterPayload).length === 0) {
@@ -119,6 +143,9 @@ async function updateLetter(userId, id, payload) {
 async function cancelLetter(userId, id) {
   const ownerId = parsePositiveId(userId, '使用者 id');
   const letterId = parsePositiveId(id, '信件 id');
+
+  await lettersModel.markDueAsDeliveredByUserId(ownerId);
+
   const letter = await findLetterById(ownerId, letterId);
   const affectedRows = await lettersModel.cancelByIdAndUserId(letterId, ownerId);
 
@@ -128,7 +155,9 @@ async function cancelLetter(userId, id) {
 
   return {
     ...letter,
-    status: 'cancelled',
+    status: LETTER_STATUS.CANCELLED,
+    content: null,
+    isReadable: false,
   };
 }
 

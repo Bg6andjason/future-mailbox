@@ -37,6 +37,22 @@ async function findAllByUserId(userId) {
   return rows;
 }
 
+async function markDueAsDeliveredByUserId(userId) {
+  const [result] = await pool.execute(
+    `
+      UPDATE letters
+      SET status = 'delivered'
+      WHERE user_id = ?
+        AND status = 'pending'
+        AND deliver_at <= CURRENT_TIMESTAMP
+        AND deleted_at IS NULL
+    `,
+    [userId],
+  );
+
+  return result.affectedRows;
+}
+
 async function findByIdAndUserId(id, userId) {
   const [rows] = await pool.execute(
     `
@@ -104,6 +120,7 @@ async function cancelByIdAndUserId(id, userId) {
 module.exports = {
   create,
   findAllByUserId,
+  markDueAsDeliveredByUserId,
   findByIdAndUserId,
   updateByIdAndUserId,
   cancelByIdAndUserId,
