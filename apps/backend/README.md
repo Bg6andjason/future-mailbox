@@ -8,3 +8,14 @@
 - Express
 - MySQL
 
+## 開發指令
+
+```bash
+npm --workspace apps/backend run dev
+```
+
+## API
+
+```txt
+GET /health
+```
