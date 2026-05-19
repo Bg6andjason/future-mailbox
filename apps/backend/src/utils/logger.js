@@ -7,6 +7,10 @@ function formatMetadata(metadata) {
 }
 
 function write(level, message, metadata = {}) {
+  if (process.env.NODE_ENV === 'test') {
+    return;
+  }
+
   const timestamp = new Date().toISOString();
   const payload = `[${timestamp}] ${level.toUpperCase()}: ${message}${formatMetadata(metadata)}`;
 
