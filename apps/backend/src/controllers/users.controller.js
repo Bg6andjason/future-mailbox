@@ -1,25 +1,18 @@
+const asyncHandler = require('../middlewares/async-handler.middleware');
 const usersService = require('../services/users.service');
 const response = require('../utils/response');
 
-async function create(req, res, next) {
-  try {
-    const user = await usersService.createUser(req.body);
+const create = asyncHandler(async (req, res) => {
+  const user = await usersService.createUser(req.body);
 
-    response.created(res, user, '使用者建立成功');
-  } catch (error) {
-    next(error);
-  }
-}
+  response.created(res, user, '使用者建立成功');
+});
 
-async function findById(req, res, next) {
-  try {
-    const user = await usersService.findUserById(req.params.id);
+const findById = asyncHandler(async (req, res) => {
+  const user = await usersService.findUserById(req.params.id);
 
-    response.ok(res, user, '使用者查詢成功');
-  } catch (error) {
-    next(error);
-  }
-}
+  response.ok(res, user, '使用者查詢成功');
+});
 
 module.exports = {
   create,
