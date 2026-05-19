@@ -9,6 +9,10 @@ const healthRoutes = require('./routes/health.routes');
 
 const app = express();
 
+if (process.env.TRUST_PROXY) {
+  app.set('trust proxy', Number(process.env.TRUST_PROXY));
+}
+
 app.use(securityMiddleware);
 app.use(requestLogger);
 app.use(express.json());
