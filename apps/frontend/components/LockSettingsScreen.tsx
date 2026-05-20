@@ -52,6 +52,16 @@ export const LockSettingsScreen: React.FC<LockSettingsScreenProps> = ({ onBack, 
   };
 
   const handleConfirm = () => {
+    if (selectedDate) {
+        const deliverAt = new Date(selectedDate);
+        deliverAt.setHours(9, 0, 0, 0);
+        onConfirm({
+            unlockDate: deliverAt.toISOString(),
+            unlockCondition: conditionText.trim() || undefined
+        });
+        return;
+    }
+
     let dateStr = undefined;
     if (selectedDate) {
         dateStr = `${selectedDate.getFullYear()}年 ${selectedDate.getMonth() + 1}月 ${selectedDate.getDate()}日`;

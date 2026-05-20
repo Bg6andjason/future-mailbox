@@ -20,6 +20,15 @@ import { AboutScreen } from './components/AboutScreen';
 import { UnsealRitualScreen } from './components/UnsealRitualScreen';
 import { OnboardingOverlay, Step } from './components/OnboardingOverlay';
 import { Toast } from './components/Toast';
+import {
+  AuthMode,
+  AuthPayload,
+  authenticate,
+  clearToken,
+  createLetter,
+  fetchCurrentSession,
+  mergeUserStats,
+} from './lib/api';
 
 // --- Onboarding Steps Definitions ---
 
@@ -257,13 +266,14 @@ const App: React.FC = () => {
   const [currentScreen, setCurrentScreen] = useState<Screen>(Screen.Landing);
   const [previousScreen, setPreviousScreen] = useState<Screen>(Screen.Inbox);
   
-  const [letters, setLetters] = useState<Letter[]>(INITIAL_LETTERS);
+  const [letters, setLetters] = useState<Letter[]>([]);
   const [selectedLetter, setSelectedLetter] = useState<Letter | null>(null);
   
   const [editingDraft, setEditingDraft] = useState<Letter | undefined>(undefined);
   const [tempDraft, setTempDraft] = useState<Partial<Letter> | null>(null);
   
   const [user, setUser] = useState<User | null>(null);
+  const [isBootstrappingSession, setIsBootstrappingSession] = useState(true);
   
   // Track window width for responsive tutorials
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 0);
@@ -272,6 +282,31 @@ const App: React.FC = () => {
     const handleResize = () => setWindowWidth(window.innerWidth);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    fetchCurrentSession()
+      .then((session) => {
+        if (!isMounted || !session) return;
+        setLetters(session.letters);
+        setUser(session.user);
+      })
+      .catch(() => {
+        clearToken();
+        if (isMounted) {
+          setLetters([]);
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsBootstrappingSession(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // --- Toast State ---
@@ -396,7 +431,6 @@ const App: React.FC = () => {
             Screen.LetterDetail, 
             Screen.ArchivedManagement, 
             Screen.LockSettings, 
-            Screen.UserCenter,
             Screen.AccountSettings,
             Screen.NotificationSettings,
             Screen.PrivacySettings,
@@ -419,7 +453,7 @@ const App: React.FC = () => {
   }, [currentScreen, tutorialsSeen, windowWidth]);
 
   const handleEnterApp = () => {
-     setCurrentScreen(Screen.Inbox);
+     setCurrentScreen(user ? Screen.Inbox : Screen.UserCenter);
   };
 
   // Memoize handleOpenLetter to ensure stable reference for the effect closure
@@ -482,14 +516,17 @@ const App: React.FC = () => {
       }
   }, [tutorialsSeen.inbox, letters, activeTutorial, handleOpenLetter]); // Added handleOpenLetter dependency
 
-  const handleLogin = () => {
-    setTimeout(() => {
-      setUser(MOCK_USER);
-    }, 500);
+  const handleAuthenticate = async (mode: AuthMode, payload: AuthPayload) => {
+    const session = await authenticate(mode, payload);
+    setLetters(session.letters);
+    setUser(session.user);
+    setCurrentScreen(Screen.Inbox);
   };
 
   const handleLogout = () => {
+    clearToken();
     setUser(null);
+    setLetters([]);
     setCurrentScreen(Screen.Landing);
   };
   
@@ -545,6 +582,28 @@ const App: React.FC = () => {
   };
 
   const handleNavigate = (screen: Screen) => {
+    const protectedScreens = [
+      Screen.Inbox,
+      Screen.Drafts,
+      Screen.Archive,
+      Screen.LetterTypeSelection,
+      Screen.Compose,
+      Screen.LockSettings,
+      Screen.LetterDetail,
+      Screen.ArchivedManagement,
+      Screen.AccountSettings,
+      Screen.NotificationSettings,
+      Screen.PrivacySettings,
+      Screen.Help,
+      Screen.About,
+      Screen.UnsealRitual,
+    ];
+
+    if (!user && protectedScreens.includes(screen)) {
+      setCurrentScreen(Screen.UserCenter);
+      return;
+    }
+
     setCurrentScreen(screen);
   };
   
@@ -590,12 +649,22 @@ const App: React.FC = () => {
       setUser(prev => prev ? { ...prev, ...updates } : null);
   };
 
+  const handleTutorialStepChange = useCallback((step: number) => {
+    if (!activeTutorial) return;
+    setTutorialProgress(prev => ({ ...prev, [activeTutorial.key]: step }));
+  }, [activeTutorial?.key]);
+
   const handleNextToLock = (draftData: Partial<Letter>) => {
     setTempDraft(prev => ({ ...prev, ...draftData }));
     setCurrentScreen(Screen.LockSettings);
   };
 
-  const handleConfirmLock = (lockData: { unlockDate?: string, unlockCondition?: string }) => {
+  const handleConfirmLock = async (lockData: { unlockDate?: string, unlockCondition?: string }) => {
+    if (!user) {
+      setCurrentScreen(Screen.UserCenter);
+      return;
+    }
+
     const finalDraftData = {
         ...(editingDraft || {}),
         ...tempDraft,
@@ -629,20 +698,27 @@ const App: React.FC = () => {
         );
         setLetters(updatedLetters);
     } else {
-        const newLetter: Letter = {
-            id: Date.now().toString(),
-            title: finalDraftData.title || '無標題',
-            dateCreated: finalDraftData.dateCreated || new Date().toLocaleDateString('zh-TW'),
-            preview: finalDraftData.preview || '',
-            content: finalDraftData.content || '',
-            imageUrl: finalDraftData.imageUrl,
-            status: 'locked',
-            isLocked: true,
-            unlockDate: displayUnlockDate, // Compatibility
-            unlockCondition: lockData.unlockCondition,
-            type: finalDraftData.type || 'time_capsule'
-        };
-        setLetters([newLetter, ...letters]);
+        if (!lockData.unlockDate) {
+          showToast('請選擇解鎖日期', '目前後端只支援以日期解鎖的信件。', 'error');
+          return;
+        }
+
+        try {
+          const newLetter = await createLetter({
+              title: finalDraftData.title || '未命名信件',
+              content: finalDraftData.content || '',
+              deliverAt: lockData.unlockDate,
+          });
+          const nextLetters = [newLetter, ...letters];
+          setLetters(nextLetters);
+          setUser((currentUser) => currentUser ? mergeUserStats(currentUser, nextLetters) : currentUser);
+          setEditingDraft(undefined);
+          setTempDraft(null);
+          setCurrentScreen(Screen.Inbox);
+        } catch (error) {
+          showToast('信件沒有儲存成功', error instanceof Error ? error.message : '請稍後再試。', 'error');
+        }
+        return;
     }
     
     setEditingDraft(undefined);
@@ -650,6 +726,14 @@ const App: React.FC = () => {
     setCurrentScreen(Screen.Inbox);
   };
 
+
+  if (isBootstrappingSession) {
+    return (
+      <div className="min-h-screen bg-background-dark flex items-center justify-center text-white">
+        <div className="w-8 h-8 border-2 border-white/20 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <>
@@ -669,7 +753,7 @@ const App: React.FC = () => {
                 onComplete={() => markTutorialSeen(activeTutorial.markKeys)} 
                 onSkip={() => markTutorialSeen(activeTutorial.markKeys)} 
                 initialStep={tutorialProgress[activeTutorial.key] || 0}
-                onStepChange={(step) => setTutorialProgress(prev => ({...prev, [activeTutorial.key!]: step}))}
+                onStepChange={handleTutorialStepChange}
             />
         )}
     </>
@@ -801,7 +885,7 @@ const App: React.FC = () => {
         return (
           <UserCenterScreen 
             user={user}
-            onLogin={handleLogin}
+            onAuthenticate={handleAuthenticate}
             onLogout={handleLogout}
             onNavigate={handleNavigate}
             onUpdateUser={handleUpdateUser}

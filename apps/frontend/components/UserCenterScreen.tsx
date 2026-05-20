@@ -3,16 +3,17 @@ import { User, Screen } from '../types';
 import { Icon } from './Icon';
 import { PageLayout } from './PageLayout';
 import { SwipeBackPage } from './SwipeBackPage';
+import { AuthMode, AuthPayload } from '../lib/api';
 
 interface UserCenterScreenProps {
   user: User | null;
-  onLogin: () => void;
+  onAuthenticate: (mode: AuthMode, payload: AuthPayload) => Promise<void>;
   onLogout: () => void;
   onNavigate: (screen: Screen) => void;
   onUpdateUser?: (updates: Partial<User>) => void;
 }
 
-export const UserCenterScreen: React.FC<UserCenterScreenProps> = ({ user, onLogin, onLogout, onNavigate, onUpdateUser }) => {
+export const UserCenterScreen: React.FC<UserCenterScreenProps> = ({ user, onAuthenticate, onLogout, onNavigate, onUpdateUser }) => {
   // Login/Register Form State
   const [isRegistering, setIsRegistering] = useState(false);
   const [email, setEmail] = useState('');
@@ -20,6 +21,7 @@ export const UserCenterScreen: React.FC<UserCenterScreenProps> = ({ user, onLogi
   const [name, setName] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [formError, setFormError] = useState('');
 
   // Profile State
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -32,46 +34,58 @@ export const UserCenterScreen: React.FC<UserCenterScreenProps> = ({ user, onLogi
     }
   };
 
-  const handleAuthAction = () => {
+  const handleAuthAction = async () => {
+      const normalizedEmail = email.trim().toLowerCase();
+      const normalizedName = name.trim();
+
+      setFormError('');
+
+      if (!normalizedEmail || !password) {
+          setFormError('請輸入電子信箱與密碼。');
+          return;
+      }
+
       if (isRegistering) {
-          // Mock Registration Validation
-          if (!name || !email || !password || !confirmPassword) {
-              alert("請填寫所有欄位");
+          if (!normalizedName) {
+              setFormError('請輸入顯示名稱。');
+              return;
+          }
+          if (password.length < 8) {
+              setFormError('密碼至少需要 8 個字元。');
               return;
           }
           if (password !== confirmPassword) {
-              alert("兩次密碼輸入不一致");
+              setFormError('兩次輸入的密碼不一致。');
               return;
-          }
-      } else {
-          // Mock Login Validation
-          if (!email || !password) {
-             // For demo purposes, we allow empty to just login, 
-             // but strictly speaking we should validate. 
-             // Let's just proceed to onLogin for the demo flow.
           }
       }
 
       setIsLoading(true);
-      
-      // Simulate API Call
-      setTimeout(() => {
+
+      try {
+          await onAuthenticate(isRegistering ? 'register' : 'login', {
+              name: isRegistering ? normalizedName : undefined,
+              email: normalizedEmail,
+              password,
+          });
+      } catch (error) {
+          setFormError(error instanceof Error ? error.message : '認證失敗，請稍後再試。');
+      } finally {
           setIsLoading(false);
-          onLogin();
-      }, 1500);
+      }
   };
 
   // -- Render Login / Register View --
   if (!user) {
     return (
-      <SwipeBackPage onBack={() => onNavigate(Screen.Inbox)}>
+      <SwipeBackPage onBack={() => onNavigate(Screen.Landing)}>
         <div className="relative min-h-screen flex flex-col bg-background-dark font-display items-center justify-center overflow-hidden">
             
             {/* Top-Left Back Button */}
             <div className="absolute top-6 left-4 z-20">
                 <button 
                     id="ob-back-btn"
-                    onClick={() => onNavigate(Screen.Inbox)} 
+                    onClick={() => onNavigate(Screen.Landing)} 
                     className="hidden md:flex items-center gap-2 pl-3 pr-4 py-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 transition-colors text-slate-200 backdrop-blur-sm"
                     title="回首頁"
                 >
@@ -112,6 +126,7 @@ export const UserCenterScreen: React.FC<UserCenterScreenProps> = ({ user, onLogi
                             type="text" 
                             value={name}
                             onChange={(e) => setName(e.target.value)}
+                            required={isRegistering}
                             className="w-full bg-card-dark border border-white/5 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-slate-600 focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 transition-all"
                             placeholder="您的稱呼"
                         />
@@ -130,6 +145,7 @@ export const UserCenterScreen: React.FC<UserCenterScreenProps> = ({ user, onLogi
                         type="email" 
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
+                        required
                         className="w-full bg-card-dark border border-white/5 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-slate-600 focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 transition-all"
                         placeholder="name@example.com"
                     />
@@ -147,6 +163,8 @@ export const UserCenterScreen: React.FC<UserCenterScreenProps> = ({ user, onLogi
                         type="password" 
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
+                        required
+                        minLength={isRegistering ? 8 : 1}
                         className="w-full bg-card-dark border border-white/5 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-slate-600 focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 transition-all"
                         placeholder="••••••••"
                     />
@@ -165,6 +183,8 @@ export const UserCenterScreen: React.FC<UserCenterScreenProps> = ({ user, onLogi
                             type="password" 
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
+                            required={isRegistering}
+                            minLength={8}
                             className="w-full bg-card-dark border border-white/5 rounded-xl py-3.5 pl-12 pr-4 text-white placeholder:text-slate-600 focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 transition-all"
                             placeholder="再次輸入密碼"
                         />
@@ -182,6 +202,12 @@ export const UserCenterScreen: React.FC<UserCenterScreenProps> = ({ user, onLogi
                 
                 {/* Spacer for Register mode to balance layout */}
                 {isRegistering && <div className="h-8"></div>}
+
+                {formError && (
+                    <div role="alert" className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                        {formError}
+                    </div>
+                )}
 
                 {/* Submit Button */}
                 <button 
@@ -227,6 +253,7 @@ export const UserCenterScreen: React.FC<UserCenterScreenProps> = ({ user, onLogi
                     <button 
                         onClick={() => {
                             setIsRegistering(!isRegistering);
+                            setFormError('');
                             // Clear sensitive fields
                             setPassword('');
                             setConfirmPassword('');
