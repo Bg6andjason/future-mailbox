@@ -20,6 +20,7 @@ import { AboutScreen } from './components/AboutScreen';
 import { UnsealRitualScreen } from './components/UnsealRitualScreen';
 import { OnboardingOverlay, Step } from './components/OnboardingOverlay';
 import { Toast } from './components/Toast';
+import { Icon } from './components/Icon';
 import {
   AuthMode,
   AuthPayload,
@@ -260,6 +261,10 @@ const MOCK_USER: User = {
   }
 };
 
+const isUnsealDemoEnabled =
+  process.env.NEXT_PUBLIC_ENABLE_UNSEAL_DEMO === 'true' ||
+  (process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_ENABLE_UNSEAL_DEMO !== 'false');
+
 type TutorialKey = 'inbox' | 'compose' | 'lockSettings' | 'archive' | 'swipeBack';
 
 const App: React.FC = () => {
@@ -314,6 +319,7 @@ const App: React.FC = () => {
     message: '',
     isVisible: false
   });
+  const [infoModal, setInfoModal] = useState<{ title: string; message: string; icon?: string } | null>(null);
 
   const showToast = (message: string, subMessage?: string, icon?: string, action?: { label: string; onClick: () => void }) => {
     setToast({ message, subMessage, isVisible: true, icon, action });
@@ -537,12 +543,32 @@ const App: React.FC = () => {
       if (!selectedLetter) return;
       
       // Update letter status to ready
-      setLetters(prev => prev.map(l => l.id === selectedLetter.id ? { ...l, status: 'ready' } : l));
-      setSelectedLetter(prev => prev ? { ...prev, status: 'ready' } : null);
+      setLetters(prev => prev.map(l => l.id === selectedLetter.id ? { ...l, status: 'ready', isLocked: false } : l));
+      setSelectedLetter(prev => prev ? { ...prev, status: 'ready', isLocked: false } : null);
       
       // Navigate to detail
       setPreviousScreen(Screen.Inbox);
       setCurrentScreen(Screen.LetterDetail);
+  };
+
+  const handleDemoUnseal = () => {
+      const sourceLetter = letters.find(l =>
+          !l.isArchived && l.isLocked && (l.status === 'locked' || l.status === 'future')
+      );
+
+      if (!sourceLetter) {
+          setInfoModal({
+              title: '目前沒有待解封信件',
+              message: '請先建立一封未來信件，或等帳號中有尚未解封的信件後，再使用演示解封。',
+              icon: 'lock_clock',
+          });
+          return;
+      }
+
+      hideToast();
+      setPreviousScreen(Screen.Inbox);
+      setSelectedLetter(sourceLetter);
+      setCurrentScreen(Screen.UnsealRitual);
   };
 
   const handlePostponeLetter = (letterId: string, newDate: string) => {
@@ -756,6 +782,30 @@ const App: React.FC = () => {
                 onStepChange={handleTutorialStepChange}
             />
         )}
+        {infoModal && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 animate-fade-in">
+                <button
+                    type="button"
+                    aria-label="關閉提示"
+                    className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                    onClick={() => setInfoModal(null)}
+                />
+                <div className="relative w-full max-w-sm rounded-2xl border border-white/10 bg-card-dark p-6 text-center shadow-2xl">
+                    <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/20">
+                        <Icon name={infoModal.icon || 'info'} className="text-3xl" />
+                    </div>
+                    <h3 className="mb-2 text-xl font-bold text-white">{infoModal.title}</h3>
+                    <p className="text-sm leading-relaxed text-slate-400">{infoModal.message}</p>
+                    <button
+                        type="button"
+                        onClick={() => setInfoModal(null)}
+                        className="mt-6 w-full rounded-xl bg-primary px-4 py-3 font-bold text-white shadow-lg shadow-primary/20 transition-colors hover:bg-teal-600"
+                    >
+                        知道了
+                    </button>
+                </div>
+            </div>
+        )}
     </>
   );
 
@@ -772,6 +822,8 @@ const App: React.FC = () => {
             onCompose={() => handleCompose(Screen.Inbox)} 
             onNavigate={handleNavigate}
             onArchiveLetters={handleBatchArchive}
+            onDemoUnseal={handleDemoUnseal}
+            showDemoUnsealButton={isUnsealDemoEnabled}
           />
         );
       case Screen.Drafts:

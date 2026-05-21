@@ -10,9 +10,20 @@ interface InboxScreenProps {
   onCompose: () => void;
   onNavigate: (screen: Screen) => void;
   onArchiveLetters: (ids: string[]) => void;
+  onDemoUnseal?: () => void;
+  showDemoUnsealButton?: boolean;
 }
 
-export const InboxScreen: React.FC<InboxScreenProps> = ({ letters, user, onOpenLetter, onCompose, onNavigate, onArchiveLetters }) => {
+export const InboxScreen: React.FC<InboxScreenProps> = ({
+  letters,
+  user,
+  onOpenLetter,
+  onCompose,
+  onNavigate,
+  onArchiveLetters,
+  onDemoUnseal,
+  showDemoUnsealButton = false,
+}) => {
   const [filter, setFilter] = useState<'all' | 'new' | 'ready' | 'locked'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isEditing, setIsEditing] = useState(false);
@@ -122,6 +133,19 @@ export const InboxScreen: React.FC<InboxScreenProps> = ({ letters, user, onOpenL
                             </button>
                         )}
                     </div>
+
+                    {showDemoUnsealButton && onDemoUnseal && (
+                        <button
+                            type="button"
+                            onClick={onDemoUnseal}
+                            className="flex h-9 items-center justify-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 text-sm font-semibold text-amber-200 transition-colors hover:bg-amber-400/20 shrink-0"
+                            aria-label="演示解封"
+                            title="演示解封"
+                        >
+                            <Icon name="play_circle" className="text-[18px]" />
+                            <span className="hidden md:inline">演示解封</span>
+                        </button>
+                    )}
 
                     {/* Edit Button */}
                     <button 
