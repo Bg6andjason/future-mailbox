@@ -45,6 +45,11 @@ export const UserCenterScreen: React.FC<UserCenterScreenProps> = ({ user, onAuth
           return;
       }
 
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+          setFormError('請輸入有效的電子郵件地址');
+          return;
+      }
+
       if (isRegistering) {
           if (!normalizedName) {
               setFormError('請輸入顯示名稱。');

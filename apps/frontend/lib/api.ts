@@ -7,7 +7,12 @@ type ApiEnvelope<T> = {
   success: boolean;
   message?: string;
   data: T;
-  errors?: unknown;
+  errors?: ApiErrorDetail[] | unknown;
+};
+
+type ApiErrorDetail = {
+  path?: string;
+  message?: string;
 };
 
 type BackendUser = {
@@ -70,7 +75,22 @@ async function request<T>(path: string, options: RequestInit = {}) {
   const payload = (await response.json().catch(() => null)) as ApiEnvelope<T> | null;
 
   if (!response.ok || !payload?.success) {
-    throw new Error(payload?.message || `Request failed with status ${response.status}`);
+    const fieldErrors = Array.isArray(payload?.errors)
+      ? payload.errors
+          .map((error) => {
+            if (!error || typeof error !== 'object') return null;
+            const detail = error as ApiErrorDetail;
+            if (!detail.path || !detail.message) return null;
+            return `${detail.path.replace(/^body\./, '')}: ${detail.message}`;
+          })
+          .filter(Boolean)
+      : [];
+
+    throw new Error(
+      fieldErrors.length > 0
+        ? fieldErrors.join('\n')
+        : payload?.message || `Request failed with status ${response.status}`,
+    );
   }
 
   return payload.data;
