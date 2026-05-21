@@ -12,37 +12,38 @@ const LETTER_COLUMNS = `
 `;
 
 async function create({ userId, title, content, deliverAt }) {
-  const [result] = await pool.execute(
+  const result = await pool.query(
     `
       INSERT INTO letters (user_id, title, content, deliver_at)
-      VALUES (?, ?, ?, ?)
+      VALUES ($1, $2, $3, $4)
+      RETURNING id
     `,
     [userId, title, content, deliverAt],
   );
 
-  return result.insertId;
+  return result.rows[0].id;
 }
 
 async function findAllByUserId(userId) {
-  const [rows] = await pool.execute(
+  const result = await pool.query(
     `
       SELECT ${LETTER_COLUMNS}
       FROM letters
-      WHERE user_id = ? AND deleted_at IS NULL
+      WHERE user_id = $1 AND deleted_at IS NULL
       ORDER BY deliver_at ASC, id ASC
     `,
     [userId],
   );
 
-  return rows;
+  return result.rows;
 }
 
 async function markDueAsDeliveredByUserId(userId) {
-  const [result] = await pool.execute(
+  const result = await pool.query(
     `
       UPDATE letters
       SET status = 'delivered'
-      WHERE user_id = ?
+      WHERE user_id = $1
         AND status = 'pending'
         AND deliver_at <= CURRENT_TIMESTAMP
         AND deleted_at IS NULL
@@ -50,11 +51,11 @@ async function markDueAsDeliveredByUserId(userId) {
     [userId],
   );
 
-  return result.affectedRows;
+  return result.rowCount;
 }
 
 async function markDueAsDelivered() {
-  const [result] = await pool.execute(
+  const result = await pool.query(
     `
       UPDATE letters
       SET status = 'delivered'
@@ -64,21 +65,21 @@ async function markDueAsDelivered() {
     `,
   );
 
-  return result.affectedRows;
+  return result.rowCount;
 }
 
 async function findByIdAndUserId(id, userId) {
-  const [rows] = await pool.execute(
+  const result = await pool.query(
     `
       SELECT ${LETTER_COLUMNS}
       FROM letters
-      WHERE id = ? AND user_id = ? AND deleted_at IS NULL
+      WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL
       LIMIT 1
     `,
     [id, userId],
   );
 
-  return rows[0] || null;
+  return result.rows[0] || null;
 }
 
 async function updateByIdAndUserId(id, userId, payload) {
@@ -86,18 +87,18 @@ async function updateByIdAndUserId(id, userId, payload) {
   const values = [];
 
   if (payload.title !== undefined) {
-    fields.push('title = ?');
     values.push(payload.title);
+    fields.push(`title = $${values.length}`);
   }
 
   if (payload.content !== undefined) {
-    fields.push('content = ?');
     values.push(payload.content);
+    fields.push(`content = $${values.length}`);
   }
 
   if (payload.deliverAt !== undefined) {
-    fields.push('deliver_at = ?');
     values.push(payload.deliverAt);
+    fields.push(`deliver_at = $${values.length}`);
   }
 
   if (fields.length === 0) {
@@ -106,29 +107,32 @@ async function updateByIdAndUserId(id, userId, payload) {
 
   values.push(id, userId);
 
-  const [result] = await pool.execute(
+  const result = await pool.query(
     `
       UPDATE letters
       SET ${fields.join(', ')}
-      WHERE id = ? AND user_id = ? AND status = 'pending' AND deleted_at IS NULL
+      WHERE id = $${values.length - 1}
+        AND user_id = $${values.length}
+        AND status = 'pending'
+        AND deleted_at IS NULL
     `,
     values,
   );
 
-  return result.affectedRows;
+  return result.rowCount;
 }
 
 async function cancelByIdAndUserId(id, userId) {
-  const [result] = await pool.execute(
+  const result = await pool.query(
     `
       UPDATE letters
       SET status = 'cancelled', deleted_at = CURRENT_TIMESTAMP
-      WHERE id = ? AND user_id = ? AND status = 'pending' AND deleted_at IS NULL
+      WHERE id = $1 AND user_id = $2 AND status = 'pending' AND deleted_at IS NULL
     `,
     [id, userId],
   );
 
-  return result.affectedRows;
+  return result.rowCount;
 }
 
 module.exports = {

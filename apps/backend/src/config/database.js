@@ -1,21 +1,19 @@
-const mysql = require('mysql2/promise');
+const { Pool } = require('pg');
 
 const databaseConfig = {
   host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT || 3306),
-  user: process.env.DB_USER || 'root',
+  port: Number(process.env.DB_PORT || 5432),
+  user: process.env.DB_USER || 'postgres',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'future_mailbox',
-  waitForConnections: true,
-  connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
-  queueLimit: 0,
+  max: Number(process.env.DB_CONNECTION_LIMIT || 10),
 };
 
-const pool = mysql.createPool(databaseConfig);
+const pool = new Pool(databaseConfig);
 
 async function testConnection() {
-  const connection = await pool.getConnection();
-  connection.release();
+  const client = await pool.connect();
+  client.release();
 }
 
 module.exports = {

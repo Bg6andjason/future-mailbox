@@ -1,20 +1,28 @@
 CREATE TABLE IF NOT EXISTS letters (
-  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id BIGINT UNSIGNED NOT NULL,
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL,
   title VARCHAR(150) NOT NULL,
   content TEXT NOT NULL,
-  deliver_at DATETIME NOT NULL,
-  status ENUM('pending', 'delivered', 'cancelled') NOT NULL DEFAULT 'pending',
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  deleted_at TIMESTAMP NULL DEFAULT NULL,
-  PRIMARY KEY (id),
-  KEY idx_letters_user_id (user_id),
-  KEY idx_letters_status_deliver_at (status, deliver_at),
-  KEY idx_letters_deleted_at (deleted_at),
+  deliver_at TIMESTAMPTZ NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  deleted_at TIMESTAMPTZ NULL DEFAULT NULL,
+  CONSTRAINT chk_letters_status
+    CHECK (status IN ('pending', 'delivered', 'cancelled')),
   CONSTRAINT fk_letters_user_id
     FOREIGN KEY (user_id)
     REFERENCES users (id)
     ON UPDATE CASCADE
     ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
+
+CREATE INDEX IF NOT EXISTS idx_letters_user_id ON letters (user_id);
+CREATE INDEX IF NOT EXISTS idx_letters_status_deliver_at ON letters (status, deliver_at);
+CREATE INDEX IF NOT EXISTS idx_letters_deleted_at ON letters (deleted_at);
+
+DROP TRIGGER IF EXISTS trg_letters_set_updated_at ON letters;
+CREATE TRIGGER trg_letters_set_updated_at
+BEFORE UPDATE ON letters
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();

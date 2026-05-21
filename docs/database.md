@@ -1,81 +1,64 @@
-# 資料庫匯入說明
+# Database Setup
 
-此文件說明如何使用 MySQL Workbench 匯入 Future Mailbox 後端資料庫 schema。
+此文件說明如何建立 Future Mailbox 後端使用的 PostgreSQL 資料庫。
 
-## 需求
+## Requirements
 
-- MySQL Server
-- MySQL Workbench
-- 已建立後端 `.env`
+- PostgreSQL Server
+- 可執行 SQL 的工具，例如 `psql`、pgAdmin，或資料庫管理介面
+- 已依照 `apps/backend/.env.example` 建立後端 `.env`
 
-後端資料庫名稱請參考：
+後端預設資料庫名稱：
 
 ```env
 DB_NAME=future_mailbox
 ```
 
-## 建立資料庫
+## Create Database
 
-請先在 MySQL Workbench 執行：
+請先建立資料庫：
 
 ```sql
-CREATE DATABASE IF NOT EXISTS future_mailbox
-  DEFAULT CHARACTER SET utf8mb4
-  DEFAULT COLLATE utf8mb4_unicode_ci;
-
-USE future_mailbox;
+CREATE DATABASE future_mailbox;
 ```
 
 若 `.env` 的 `DB_NAME` 有調整，請同步替換上方資料庫名稱。
 
-## Schema 匯入順序
+## Import Schema
 
-請依序執行：
+依序執行下列 schema 檔：
 
 ```txt
 apps/backend/src/db/schema/001_create_users_table.sql
 apps/backend/src/db/schema/002_create_letters_table.sql
 ```
 
-執行順序很重要，因為 `letters.user_id` 會透過 foreign key 參照 `users.id`。
+`letters.user_id` 會建立 foreign key，指向 `users.id`。
 
-## 匯入方式
+## Verify
 
-1. 開啟 MySQL Workbench。
-2. 連線至本機或指定的 MySQL Server。
-3. 選擇目標 schema，例如 `future_mailbox`。
-4. 依序開啟 `apps/backend/src/db/schema/*.sql`。
-5. 逐一執行 SQL 檔案。
-6. 確認 `users` 與 `letters` 資料表已建立。
-
-## 驗證
-
-可使用以下 SQL 確認資料表：
+可用下列 SQL 確認資料表與索引：
 
 ```sql
-SHOW TABLES;
-SHOW INDEX FROM users;
-SHOW INDEX FROM letters;
+\dt
+\di
 ```
 
-也可以檢查 foreign key：
+也可以查詢 foreign key：
 
 ```sql
 SELECT
-  CONSTRAINT_NAME,
-  TABLE_NAME,
-  REFERENCED_TABLE_NAME
-FROM information_schema.KEY_COLUMN_USAGE
-WHERE TABLE_SCHEMA = 'future_mailbox'
-  AND REFERENCED_TABLE_NAME IS NOT NULL;
+  conname AS constraint_name,
+  conrelid::regclass AS table_name,
+  confrelid::regclass AS referenced_table_name
+FROM pg_constraint
+WHERE contype = 'f';
 ```
 
 ## Seeds
 
-目前尚未提供 seed SQL。後續若新增 seed，請放置於：
+若未來需要 seed SQL，建議放在：
 
 ```txt
 apps/backend/src/db/seeds/
 ```
-
-並依檔名前綴編號由小到大執行。

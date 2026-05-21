@@ -1,17 +1,17 @@
-# Future Mailbox 文件中心
+﻿# Documentation
 
-此資料夾收錄 Future Mailbox 專案的後端開發、資料庫、API、部署與交付維護文件。
+Future Mailbox 文件入口。
 
-## 文件索引
+## Documents
 
-- [後端 API 文件](./api.md)
-- [資料庫匯入說明](./database.md)
-- [正式環境部署設定](./deployment.md)
-- [後端維護與交付檢查清單](./backend-handover.md)
+- [Backend API](./api.md)
+- [Database Setup](./database.md)
+- [Deployment](./deployment.md)
+- [Backend Handover](./backend-handover.md)
 
-## 建議閱讀順序
+## Suggested Order
 
-1. 先閱讀資料庫匯入說明，建立 MySQL 資料表。
-2. 依照正式環境部署設定準備環境變數與啟動方式。
-3. 參考後端 API 文件串接前端或其他用戶端。
-4. 交付前使用後端維護與交付檢查清單確認品質。
+1. 先閱讀資料庫匯入說明，建立 PostgreSQL 資料表。
+2. 參考部署文件設定後端環境變數。
+3. 依照 API 文件串接前端或測試工具。
+4. 維護時參考 backend handover 文件。

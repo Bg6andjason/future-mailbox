@@ -1,29 +1,27 @@
-# 正式環境部署設定
+﻿# Deployment
 
-此文件整理 Future Mailbox 後端正式環境部署時需要確認的設定。
+此文件說明 Future Mailbox 後端部署時需要的設定。
 
-## 啟動指令
-
-後端 production 啟動指令：
+## Start Backend
 
 ```bash
 npm --workspace apps/backend run start
 ```
 
-若從 monorepo 根目錄啟動：
+或從 monorepo root 執行：
 
 ```bash
 npm run start:backend
 ```
 
-## 必要環境變數
+## Environment Variables
 
 ```env
 NODE_ENV=production
 PORT=3000
 
 DB_HOST=localhost
-DB_PORT=3306
+DB_PORT=5432
 DB_USER=future_mailbox_user
 DB_PASSWORD=<strong-password>
 DB_NAME=future_mailbox
@@ -41,20 +39,20 @@ LETTERS_DELIVERY_CRON=*/1 * * * *
 TRUST_PROXY=1
 ```
 
-## MySQL
+## PostgreSQL
 
-部署前請先完成資料庫 schema 匯入：
+資料庫 schema 匯入方式請見：
 
 ```txt
 docs/database.md
 ```
 
-正式環境建議：
+部署建議：
 
-- 使用獨立 MySQL 帳號，不使用 root。
-- 僅授權此服務需要的 database。
-- 定期備份 `future_mailbox` database。
-- 確認 MySQL timezone 與應用程式時間策略一致。
+- 使用獨立 PostgreSQL 帳號，不使用 superuser。
+- 只授予應用程式需要的 database 權限。
+- 建立 `future_mailbox` database。
+- 確認 PostgreSQL timezone 與應用程式時間策略一致。
 
 ## Proxy
 
@@ -64,54 +62,41 @@ docs/database.md
 TRUST_PROXY=1
 ```
 
-這會讓 Express 信任 proxy header，讓 rate limit 與來源 IP 判斷更準確。
-
-## PM2 範例
-
-可使用 PM2 管理 Node.js process：
+## PM2
 
 ```bash
 pm2 start apps/backend/src/server.js --name future-mailbox-backend
 pm2 save
 ```
 
-查看狀態：
+常用指令：
 
 ```bash
 pm2 status
 pm2 logs future-mailbox-backend
-```
-
-重啟：
-
-```bash
 pm2 restart future-mailbox-backend
 ```
 
 ## Graceful Shutdown
 
-後端 server 會處理：
+後端會處理：
 
 ```txt
 SIGINT
 SIGTERM
 ```
 
-收到關閉訊號時會：
+關閉流程：
 
-1. 停止未來信件排程。
+1. 停止 letters delivery job。
 2. 停止接收新的 HTTP request。
-3. 關閉 MySQL connection pool。
+3. 關閉 PostgreSQL connection pool。
 4. 結束 process。
 
-## 部署前檢查
-
-部署前建議執行：
+## Release Checks
 
 ```bash
 npm run lint:backend
 npm run format:check
 npm run test:backend
 ```
-
-確認通過後再部署。

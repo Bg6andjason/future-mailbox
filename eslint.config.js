@@ -19,6 +19,7 @@ module.exports = [
       sourceType: 'commonjs',
       globals: {
         console: 'readonly',
+        __dirname: 'readonly',
         module: 'readonly',
         require: 'readonly',
         process: 'readonly',

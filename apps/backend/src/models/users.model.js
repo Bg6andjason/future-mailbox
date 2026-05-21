@@ -3,57 +3,58 @@ const { pool } = require('../config/database');
 const PUBLIC_USER_COLUMNS = 'id, name, email, created_at, updated_at';
 
 async function create({ name, email, passwordHash }) {
-  const [result] = await pool.execute(
+  const result = await pool.query(
     `
       INSERT INTO users (name, email, password_hash)
-      VALUES (?, ?, ?)
+      VALUES ($1, $2, $3)
+      RETURNING id
     `,
     [name, email, passwordHash],
   );
 
-  return result.insertId;
+  return result.rows[0].id;
 }
 
 async function findById(id) {
-  const [rows] = await pool.execute(
+  const result = await pool.query(
     `
       SELECT ${PUBLIC_USER_COLUMNS}
       FROM users
-      WHERE id = ? AND deleted_at IS NULL
+      WHERE id = $1 AND deleted_at IS NULL
       LIMIT 1
     `,
     [id],
   );
 
-  return rows[0] || null;
+  return result.rows[0] || null;
 }
 
 async function findByEmail(email) {
-  const [rows] = await pool.execute(
+  const result = await pool.query(
     `
       SELECT id, email
       FROM users
-      WHERE email = ? AND deleted_at IS NULL
+      WHERE email = $1 AND deleted_at IS NULL
       LIMIT 1
     `,
     [email],
   );
 
-  return rows[0] || null;
+  return result.rows[0] || null;
 }
 
 async function findAuthByEmail(email) {
-  const [rows] = await pool.execute(
+  const result = await pool.query(
     `
       SELECT id, name, email, password_hash, created_at, updated_at
       FROM users
-      WHERE email = ? AND deleted_at IS NULL
+      WHERE email = $1 AND deleted_at IS NULL
       LIMIT 1
     `,
     [email],
   );
 
-  return rows[0] || null;
+  return result.rows[0] || null;
 }
 
 module.exports = {

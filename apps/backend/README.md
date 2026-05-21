@@ -1,26 +1,26 @@
-# Backend
+﻿# Backend
 
-此資料夾用於 Future Mailbox 後端 API 服務。
+Future Mailbox 後端 API。
 
-後續技術棧：
+技術棧：
 
 - Node.js
 - Express
-- MySQL
+- PostgreSQL
 
-## 開發指令
+## Development
 
 ```bash
 npm --workspace apps/backend run dev
 ```
 
-正式啟動：
+## Start
 
 ```bash
 npm --workspace apps/backend run start
 ```
 
-環境變數請參考 `.env.example` 建立 `.env`。
+請先參考 `.env.example` 建立 `.env`。
 
 ## API
 
